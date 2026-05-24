@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JIHAWI COUNTDOWN</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Rubik+Dirt&family=Nosifer&family=Teko:wght@700&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after {
+  margin: 0; padding: 0; box-sizing: border-box;
+}
+
+:root {
+  --blood: #8b0000;
+  --blood-bright: #cc0000;
+  --glow: #ff0000;
+  --dim: rgba(180,0,0,0.18);
+}
+
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: 'Creepster', cursive;
+  cursor: crosshair;
+}
+
+/* ===== BACKGROUND ===== */
+.bg-base {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%,
+      rgba(120,0,0,0.45) 0%,
+      rgba(40,0,0,0.35) 35%,
+      #000 75%);
+}
+
+/* خلفية دموية متحركة */
+.blood-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+  opacity: 0.6;
+  animation: bgBreath 7s ease-in-out infinite alternate;
+}
+
+@keyframes bgBreath {
+  from { transform: scale(1); filter: brightness(0.7) hue-rotate(0deg); }
+  to   { transform: scale(1.08); filter: brightness(1.2) hue-rotate(-10deg); }
+}
+
+/* scanlines */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,0.025) 0px,
+    rgba(255,255,255,0.025) 1px,
+    transparent 1px,
+    transparent 5px
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* دم يسيل من الأعلى */
+.blood-drips {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.drip {
+  position: absolute;
+  top: -20px;
+  width: 6px;
+  background: linear-gradient(to bottom, #6b0000, #cc0000, rgba(180,0,0,0));
+  border-radius: 0 0 50% 50%;
+  animation: drip linear infinite;
+}
+
+.drip::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  background: #8b0000;
+  border-radius: 50%;
+}
+
+@keyframes drip {
+  0%   { transform: translateY(0);    opacity: 0; }
+  5%   { opacity: 1; }
+  90%  { opacity: 0.7; }
+  100% { transform: translateY(110vh); opacity: 0; }
+}
+
+/* وميض الشاشة */
+.flicker-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(180,0,0,0.0);
+  z-index: 10;
+  pointer-events: none;
+  animation: screenFlicker 0.1s steps(1) infinite;
+}
+
+@keyframes screenFlicker {
+  0%   { opacity: 1; }
+  92%  { opacity: 1; background: rgba(0,0,0,0); }
+  93%  { opacity: 1; background: rgba(180,0,0,0.15); }
+  94%  { opacity: 1; background: rgba(0,0,0,0.4); }
+  95%  { opacity: 1; background: rgba(0,0,0,0); }
+  98%  { opacity: 1; }
+  98.5%{ opacity: 0.3; }
+  99%  { opacity: 1; }
+}
+
+/* ===== CONTAINER ===== */
+.container {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+
+/* ===== TOP SECTION ===== */
+.top-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 18px;
+}
+
+/* ===== SKULL ICON ===== */
+.skull-top {
+  font-size: 44px;
+  margin-bottom: 6px;
+  animation: skullBob 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px #ff0000);
+}
+
+@keyframes skullBob {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50%       { transform: translateY(-8px) rotate(4deg); }
+}
+
+/* ===== TITLE ===== */
+.title {
+  font-family: 'Nosifer', cursive;
+  font-size: clamp(38px, 6vw, 82px);
+  letter-spacing: 6px;
+  color: #fff;
+  margin-bottom: 8px;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 0 8px #ff0000,
+    0 0 18px #ff0000,
+    0 0 40px #cc0000,
+    0 0 80px #8b0000;
+  animation: titleNormal 3s infinite;
+  position: relative;
+}
+
+/* عند كل ثانية: العنوان يتكلم بـ glitch */
+@keyframes titleNormal {
+  0%, 100% { transform: translateX(0); opacity: 1; }
+  50%       { transform: translateX(0); opacity: 1; }
+}
+
+.title.second-tick {
+  animation: titleShock 0.55s ease forwards;
+}
+
+@keyframes titleShock {
+  0%   { transform: translateX(0) scaleY(1);   opacity: 1;   filter: brightness(1); }
+  8%   { transform: translateX(-5px) scaleY(0.92); opacity: 0.2; filter: brightness(0.1) blur(2px); }
+  16%  { transform: translateX(5px) scaleY(1.1);  opacity: 0.9; filter: brightness(2.5) blur(0px); }
+  22%  { transform: translateX(-3px) scaleY(0.95); opacity: 0.5; filter: brightness(0.2); }
+  28%  { transform: translateX(3px) scaleY(1);   opacity: 1;   filter: brightness(3) blur(1px); }
+  35%  { transform: translateX(0) scaleY(1);    opacity: 0.1; filter: brightness(0.05) blur(3px); }
+  42%  { transform: translateX(0) scaleY(1);    opacity: 1;   filter: brightness(2); }
+  50%  { opacity: 0.6; filter: brightness(0.4); }
+  60%  { opacity: 1;   filter: brightness(2.2); }
+  70%  { opacity: 0.8; filter: brightness(1); }
+  100% { transform: translateX(0) scaleY(1);   opacity: 1;   filter: brightness(1); }
+}
+
+/* الـ glitch الجانبي للعنوان */
+.title::before, .title::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  pointer-events: none;
+}
+.title::before {
+  color: #ff4444;
+  clip-path: inset(0 0 60% 0);
+  animation: glitchTop 5s infinite steps(1);
+}
+.title::after {
+  color: #00ffaa;
+  clip-path: inset(60% 0 0 0);
+  animation: glitchBot 5s infinite steps(1);
+  mix-blend-mode: screen;
+  opacity: 0.4;
+}
+
+@keyframes glitchTop {
+  0%,90%         { transform: translateX(0); opacity: 0; }
+  91%            { transform: translateX(-4px); opacity: 1; }
+  92%            { transform: translateX(4px); }
+  93%            { transform: translateX(0); opacity: 0; }
+}
+@keyframes glitchBot {
+  0%,93%         { transform: translateX(0); opacity: 0; }
+  94%            { transform: translateX(6px); opacity: 1; }
+  95%            { transform: translateX(-3px); }
+  96%            { transform: translateX(0); opacity: 0; }
+}
+
+/* ===== SUB TEXT ===== */
+.subtitle {
+  font-family: 'Teko', sans-serif;
+  font-size: 20px;
+  letter-spacing: 8px;
+  color: rgba(255,100,100,0.7);
+  margin-bottom: 0;
+  text-transform: uppercase;
+  animation: subPulse 4s ease-in-out infinite;
+}
+@keyframes subPulse {
+  0%,100% { opacity: 0.7; }
+  50%     { opacity: 0.3; }
+}
+
+/* ===== MIDDLE SECTION ===== */
+.middle-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 40px;
+}
+
+/* ===== COUNTDOWN ROW ===== */
+.countdown {
+  display: flex;
+  gap: clamp(10px, 2vw, 30px);
+  align-items: center;
+  width: 100%;
+  justify-content: center;
+}
+
+/* separator ✦ */
+.sep {
+  font-size: 50px;
+  color: var(--blood-bright);
+  text-shadow: 0 0 12px #ff0000;
+  animation: sepBlink 1s steps(1) infinite;
+}
+@keyframes sepBlink {
+  0%,49% { opacity: 1; }
+  50%,100% { opacity: 0.1; }
+}
+
+/* ===== BOX ===== */
+.box {
+  width: clamp(140px, 18vw, 260px);
+  height: clamp(160px, 22vh, 300px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  background:
+    linear-gradient(160deg,
+      rgba(100,0,0,0.22),
+      rgba(0,0,0,0.55));
+
+  border: 1px solid rgba(200,0,0,0.5);
+  border-radius: 4px;
+
+  box-shadow:
+    0 0 30px rgba(255,0,0,0.25),
+    inset 0 0 20px rgba(100,0,0,0.2);
+
+  animation: boxPulse 4s ease-in-out infinite;
+  overflow: hidden;
+}
+
+/* حواف مزخرفة */
+.box::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(255,0,0,0.15);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* وميض الصندوق عند الثانية */
+.box.second-flash {
+  animation: boxFlash 0.55s ease forwards;
+}
+@keyframes boxFlash {
+  0%   { box-shadow: 0 0 30px rgba(255,0,0,0.25), inset 0 0 20px rgba(100,0,0,0.2); }
+  15%  { box-shadow: 0 0 60px rgba(255,0,0,0.9), inset 0 0 40px rgba(255,0,0,0.4); border-color: rgba(255,0,0,0.9); }
+  40%  { box-shadow: 0 0 10px rgba(255,0,0,0.1), inset 0 0 5px rgba(100,0,0,0.1); border-color: rgba(80,0,0,0.3); }
+  70%  { box-shadow: 0 0 40px rgba(255,0,0,0.5), inset 0 0 20px rgba(150,0,0,0.3); }
+  100% { box-shadow: 0 0 30px rgba(255,0,0,0.25), inset 0 0 20px rgba(100,0,0,0.2); border-color: rgba(200,0,0,0.5); }
+}
+
+@keyframes boxPulse {
+  0%,100% { transform: translateY(0); }
+  50%     { transform: translateY(-5px); }
+}
+
+/* ===== NUMBERS ===== */
+.number {
+  font-family: 'Rubik Dirt', cursive;
+  font-size: clamp(70px, 11vw, 150px);
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    0 0 8px #ff0000,
+    0 0 20px #cc0000,
+    0 0 50px #8b0000;
+  transition: none;
+  position: relative;
+  z-index: 2;
+}
+
+.number.change {
+  animation: numFall 0.55s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+@keyframes numFall {
+  0%   { transform: translateY(0) scaleY(1);   opacity: 1;   filter: blur(0); }
+  25%  { transform: translateY(10px) scaleY(0.9); opacity: 0.7; filter: blur(2px); }
+  50%  { transform: translateY(40px) scaleY(0.7); opacity: 0;   filter: blur(8px); }
+  51%  { transform: translateY(-40px) scaleY(0.7); opacity: 0;  filter: blur(8px); }
+  75%  { transform: translateY(-8px) scaleY(1.1); opacity: 0.8; filter: blur(1px); }
+  100% { transform: translateY(0) scaleY(1);   opacity: 1;   filter: blur(0); }
+}
+
+/* ===== LABEL ===== */
+.label {
+  font-family: 'Creepster', cursive;
+  font-size: 28px;
+  letter-spacing: 4px;
+  color: rgba(255,140,140,0.8);
+  margin-top: 4px;
+  text-shadow: 0 0 8px rgba(255,0,0,0.5);
+}
+
+/* ===== GHOST WORDS IN BACKGROUND ===== */
+.ghost-word {
+  position: absolute;
+  font-family: 'Nosifer', cursive;
+  color: rgba(180, 0, 0, 0.18);
+  pointer-events: none;
+  z-index: 1;
+  text-transform: uppercase;
+  letter-spacing: 6px;
+  user-select: none;
+  white-space: nowrap;
+  animation: ghostFade linear forwards;
+  text-shadow: 0 0 30px rgba(255,0,0,0.12);
+}
+
+/* الكلمة النادرة الخضراء */
+.ghost-word.rare {
+  color: rgba(0, 255, 80, 0.22);
+  text-shadow: 0 0 40px rgba(0,255,80,0.18), 0 0 80px rgba(0,200,60,0.1);
+  animation: ghostFadeRare linear forwards;
+  letter-spacing: 10px;
+}
+
+@keyframes ghostFade {
+  0%   { opacity: 0;    transform: scale(0.88) translateY(10px); filter: blur(8px); }
+  12%  { opacity: 1;    transform: scale(1)    translateY(0px);  filter: blur(0px); }
+  75%  { opacity: 1;    transform: scale(1.03) translateY(-5px); filter: blur(0px); }
+  100% { opacity: 0;    transform: scale(1.08) translateY(-14px);filter: blur(10px); }
+}
+
+@keyframes ghostFadeRare {
+  0%   { opacity: 0;   filter: blur(12px); transform: scale(0.8); }
+  10%  { opacity: 0.8; filter: blur(2px);  transform: scale(1.02); }
+  50%  { opacity: 1;   filter: blur(0px);  transform: scale(1); }
+  85%  { opacity: 0.6; filter: blur(1px); }
+  100% { opacity: 0;   filter: blur(14px); transform: scale(1.1); }
+}
+
+/* ===== BOTTOM SECTION ===== */
+.bottom-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding-top: 48px;
+}
+
+/* ===== FOOTER ===== */
+.footer {
+  text-align: center;
+}
+
+.footer-line1 {
+  font-family: 'Creepster', cursive;
+  font-size: 32px;
+  letter-spacing: 6px;
+  color: #fff;
+  text-shadow:
+    0 0 10px #ff0000,
+    0 0 25px #cc0000;
+  animation: footerGlitch 3s infinite;
+}
+
+@keyframes footerGlitch {
+  0%,100% { transform: skewX(0deg); opacity: 1; }
+  10%     { transform: skewX(-3deg); clip-path: inset(10% 0 40% 0); }
+  11%     { transform: skewX(3deg); }
+  12%     { transform: skewX(0deg); clip-path: none; }
+  50%     { opacity: 0.4; transform: translateX(-2px); }
+  51%     { opacity: 1;   transform: translateX(2px); }
+  52%     { transform: translateX(0); }
+}
+
+.footer-line2 {
+  font-family: 'Teko', sans-serif;
+  font-size: 18px;
+  letter-spacing: 5px;
+  color: rgba(255,80,80,0.55);
+  margin-top: 6px;
+  animation: warningBlink 2s steps(1) infinite;
+}
+@keyframes warningBlink {
+  0%,100% { opacity: 0.55; }
+  50%     { opacity: 0.15; }
+}
+
+/* ===== CORNER DECORATIONS ===== */
+.corner {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  z-index: 6;
+  opacity: 0.5;
+}
+.corner svg { width: 100%; height: 100%; }
+.corner.tl { top: 20px; left: 20px; }
+.corner.tr { top: 20px; right: 20px; transform: scaleX(-1); }
+.corner.bl { bottom: 20px; left: 20px; transform: scaleY(-1); }
+.corner.br { bottom: 20px; right: 20px; transform: scale(-1,-1); }
+
+/* ===== LIGHTNING FLASH ===== */
+#lightning {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0);
+  z-index: 9;
+  pointer-events: none;
+}
+#lightning.strike {
+  animation: lightning 0.55s ease forwards;
+}
+@keyframes lightning {
+  0%   { background: rgba(255,0,0,0); }
+  5%   { background: rgba(255,50,50,0.35); }
+  10%  { background: rgba(0,0,0,0.5); }
+  15%  { background: rgba(255,30,30,0.2); }
+  20%  { background: rgba(0,0,0,0); }
+  100% { background: rgba(0,0,0,0); }
+}
+
+</style>
+</head>
+<body>
+
+<div class="bg-base"></div>
+<div class="blood-bg"></div>
+<div class="scanlines"></div>
+
+<!-- دم يسيل -->
+<div class="blood-drips" id="drips"></div>
+
+<!-- كلمات الخلفية المخيفة -->
+<div id="ghost-words"></div>
+
+<!-- وميض الشاشة -->
+<div class="flicker-overlay"></div>
+<div id="lightning"></div>
+
+<!-- زوايا مزخرفة -->
+<div class="corner tl">
+  <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 2 L20 2 L2 20 Z" stroke="#8b0000" stroke-width="1.5" fill="none"/>
+    <path d="M2 2 L40 2" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <path d="M2 2 L2 40" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <circle cx="2" cy="2" r="3" fill="#cc0000"/>
+  </svg>
+</div>
+<div class="corner tr">
+  <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 2 L20 2 L2 20 Z" stroke="#8b0000" stroke-width="1.5" fill="none"/>
+    <path d="M2 2 L40 2" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <path d="M2 2 L2 40" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <circle cx="2" cy="2" r="3" fill="#cc0000"/>
+  </svg>
+</div>
+<div class="corner bl">
+  <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 2 L20 2 L2 20 Z" stroke="#8b0000" stroke-width="1.5" fill="none"/>
+    <path d="M2 2 L40 2" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <path d="M2 2 L2 40" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <circle cx="2" cy="2" r="3" fill="#cc0000"/>
+  </svg>
+</div>
+<div class="corner br">
+  <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M2 2 L20 2 L2 20 Z" stroke="#8b0000" stroke-width="1.5" fill="none"/>
+    <path d="M2 2 L40 2" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <path d="M2 2 L2 40" stroke="#8b0000" stroke-width="1" opacity="0.6"/>
+    <circle cx="2" cy="2" r="3" fill="#cc0000"/>
+  </svg>
+</div>
+
+<div class="container">
+
+  <div class="top-section">
+    <div class="skull-top">💀</div>
+    <div class="title" id="mainTitle" data-text="JIHAWI COUNTDOWN">JIHAWI COUNTDOWN</div>
+    <div class="subtitle">— ⸸ THE END APPROACHES ⸸ —</div>
+  </div>
+
+  <div class="middle-section">
+    <div class="countdown">
+      <div class="box" id="box-days">
+        <div class="number" id="days">00</div>
+        <div class="label">يوم</div>
+      </div>
+
+      <div class="sep">:</div>
+
+      <div class="box" id="box-hours">
+        <div class="number" id="hours">00</div>
+        <div class="label">ساعة</div>
+      </div>
+
+      <div class="sep">:</div>
+
+      <div class="box" id="box-minutes">
+        <div class="number" id="minutes">00</div>
+        <div class="label">دقيقة</div>
+      </div>
+
+      <div class="sep">:</div>
+
+      <div class="box" id="box-seconds">
+        <div class="number" id="seconds">00</div>
+        <div class="label">ثانية</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-section">
+    <div class="footer">
+      <div class="footer-line1">⚠ TIME IS RUNNING OUT ⚠</div>
+      <div class="footer-line2">EVERY SECOND BRINGS IT CLOSER</div>
+      <div class="footer-line3" style="color: rgba(82, 31, 31, 0.649); font-size: 10rem;">SIR T7FAD</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* إنشاء قطرات الدم */
+const dripsContainer = document.getElementById('drips');
+const dripPositions = [4,9,14,19,24,30,36,42,48,54,60,66,72,78,84,90,96];
+dripPositions.forEach((left, i) => {
+  const d = document.createElement('div');
+  d.className = 'drip';
+  const h = 80 + Math.random() * 180;
+  const delay = Math.random() * 12;
+  const dur   = 6 + Math.random() * 10;
+  d.style.cssText = `left:${left}%;height:${h}px;width:${4+Math.random()*5}px;animation-duration:${dur}s;animation-delay:${delay}s;`;
+  dripsContainer.appendChild(d);
+});
+
+/* ===== كلمات الخلفية ===== */
+
+// الكلمات العادية — حمراء
+const normalWords = [
+  'يكرر','يفصل','يكرر','يفصل','يكرر',
+  '9.99','9.98','9.97','9.96','9.95',
+  '9.94','9.93','9.92','9.91','9.90',
+  '9.89','9.88','9.87','9.86','9.85',
+  '8.99','8.98','8.97','8.50','8.01',
+  'يكرر','يفصل','يكرر','يفصل',
+  '9.99','9.98','9.97','9.96',
+];
+
+// الكلمة النادرة الخضراء — تظهر بندرة
+const rareWord = 'ينتقل 10.01';
+
+const ghostContainer = document.getElementById('ghost-words');
+let spawnCount = 0;
+
+function spawnGhostWord() {
+  spawnCount++;
+
+  // الكلمة الخضراء تظهر مرة كل ~20 كلمة بشكل عشوائي
+  const isRare = (spawnCount % 18 === 0) && Math.random() < 0.6;
+
+  const word = isRare ? rareWord : normalWords[Math.floor(Math.random() * normalWords.length)];
+  const el = document.createElement('div');
+  el.className = isRare ? 'ghost-word rare' : 'ghost-word';
+  el.textContent = word;
+
+  const size  = isRare ? (42 + Math.random() * 40) : (22 + Math.random() * 65);
+  const left  = 2 + Math.random() * 90;
+  const top   = 4 + Math.random() * 85;
+  const dur   = isRare ? (6 + Math.random() * 5) : (3 + Math.random() * 5);
+  const delay = Math.random() * 0.8;
+  const rot   = isRare ? (-6 + Math.random() * 12) : (-22 + Math.random() * 44);
+
+  el.style.cssText = `
+    font-size:${size}px;
+    left:${left}%;
+    top:${top}%;
+    animation-duration:${dur}s;
+    animation-delay:${delay}s;
+    transform-origin: center;
+    rotate: ${rot}deg;
+    opacity: 0;
+  `;
+
+  ghostContainer.appendChild(el);
+  setTimeout(() => el.remove(), (dur + delay + 0.6) * 1000);
+}
+
+// كثافة عالية: ابدأ بـ 5 فوراً ثم كل 800ms
+for(let i = 0; i < 5; i++) setTimeout(spawnGhostWord, i * 300);
+setInterval(spawnGhostWord, 800);
+
+/* العداد */
+const targetDate = new Date(2026, 5, 1, 8, 0, 0).getTime();
+
+let prevSeconds = -1;
+
+function triggerSecondEffects() {
+  /* 1. عنوان: صدمة كهربائية */
+  const title = document.getElementById('mainTitle');
+  title.classList.remove('second-tick');
+  void title.offsetWidth;
+  title.classList.add('second-tick');
+  title.addEventListener('animationend', () => title.classList.remove('second-tick'), { once: true });
+
+  /* 2. الصناديق: وميض */
+  ['box-days','box-hours','box-minutes','box-seconds'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    setTimeout(() => {
+      el.classList.remove('second-flash');
+      void el.offsetWidth;
+      el.classList.add('second-flash');
+      el.addEventListener('animationend', () => el.classList.remove('second-flash'), { once: true });
+    }, i * 30);
+  });
+
+  /* 3. برق */
+  const lx = document.getElementById('lightning');
+  lx.classList.remove('strike');
+  void lx.offsetWidth;
+  lx.classList.add('strike');
+  lx.addEventListener('animationend', () => lx.classList.remove('strike'), { once: true });
+}
+
+function updateElement(id, value) {
+  const el = document.getElementById(id);
+  const nv = String(value).padStart(2, '0');
+  if (el.textContent !== nv) {
+    el.classList.remove('change');
+    void el.offsetWidth;
+    el.textContent = nv;
+    el.classList.add('change');
+  }
+}
+
+function updateCountdown() {
+  const now = Date.now();
+  const dist = targetDate - now;
+
+  const days    = Math.floor(dist / 86400000);
+  const hours   = Math.floor((dist % 86400000) / 3600000);
+  const minutes = Math.floor((dist % 3600000) / 60000);
+  const seconds = Math.floor((dist % 60000) / 1000);
+
+  updateElement('days',    days);
+  updateElement('hours',   hours);
+  updateElement('minutes', minutes);
+  updateElement('seconds', seconds);
+
+  if (seconds !== prevSeconds) {
+    prevSeconds = seconds;
+    triggerSecondEffects();
+  }
+}
+
+updateCountdown();
+setInterval(updateCountdown, 300);
+</script>
+
+</body>
+</html>
